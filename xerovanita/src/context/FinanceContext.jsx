@@ -1,14 +1,24 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "../firebase/config";
+import { auth } from "../firebase/config";
+import {
+  addSubcollectionDocument,
+  deleteSubcollectionDocument,
+  setSubcollectionDocument,
+  updateSubcollectionDocument,
+  updateUserProfile,
+  subscribeToSubcollection,
+  subscribeToUserProfile,
+} from "../services/dbService";
 const FinanceContext = createContext(null);
 
 const defaultUserData = () => ({
-  profile: { name: "", email: "", currency: "PKR", monthlyBudgetLimit: 50000 },
+  profile: { name: "", email: "", currency: "PKR", monthlyBudgetLimit: 0 },
   splitRatio: { needs: 50, wants: 30, savings: 20 },
   transactions: [],
   goals: [],
+  subscriptions: [],
+  categoryLimits: {},
 });
 
 export function FinanceProvider({ children }) {
@@ -17,101 +27,102 @@ export function FinanceProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    let dataUnsubscribers = [];
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      dataUnsubscribers.forEach((unsubscribeItem) => unsubscribeItem());
+      dataUnsubscribers = [];
       setFirebaseUser(user);
       if (user) {
-        try {
-          setLoading(true);
-          const snap = await getDoc(doc(db, "users", user.uid));
-          const saved = snap.exists() ? snap.data() : defaultUserData();
-          if (!snap.exists()) {
-            await setDoc(doc(db, "users", user.uid), {
-              ...saved,
-              profile: {
-                name: user.displayName || "Xerovanita User",
-                email: user.email || "",
-              },
-            });
-          }
-          setData({
-            ...defaultUserData(),
-            ...saved,
+        setLoading(true);
+        dataUnsubscribers.push(subscribeToUserProfile((profile) => {
+          setData((current) => ({
+            ...current,
             profile: {
-              name: user.displayName || saved.profile?.name || "Xerovanita User",
-              email: user.email || saved.profile?.email || "",
+              name: profile?.fullName || user.displayName || "Xerovanita User",
+              fullName: profile?.fullName || user.displayName || "Xerovanita User",
+              username: profile?.username || "",
+              email: profile?.email || user.email || "",
+              currency: profile?.currency || "PKR",
+              monthlyBudgetLimit: Number(profile?.monthlyBudget || 0),
             },
-          });
-        } finally {
+          }));
           setLoading(false);
-        }
+        }));
+        ["transactions", "goals", "budgets", "subscriptions", "reflections"].forEach((name) => {
+          if (["transactions", "goals", "budgets", "subscriptions"].includes(name)) {
+            dataUnsubscribers.push(subscribeToSubcollection(name, (items) => {
+              if (name === "budgets") {
+                const split = items.find((item) => item.id === "income-split");
+                const categoryLimits = items.find((item) => item.id === "category-limits");
+                setData((current) => ({
+                  ...current,
+                  splitRatio: split ? {
+                    needs: Number(split.needs),
+                    wants: Number(split.wants),
+                    savings: Number(split.savings),
+                  } : current.splitRatio,
+                  categoryLimits: categoryLimits?.limits || {},
+                }));
+              } else {
+                setData((current) => ({ ...current, [name]: items }));
+              }
+              setLoading(false);
+            }));
+          }
+        });
       } else {
+        setData(defaultUserData());
         setLoading(false);
       }
     });
-    return unsubscribe;
+    return () => {
+      dataUnsubscribers.forEach((unsubscribeItem) => unsubscribeItem());
+      unsubscribe();
+    };
   }, []);
-
-  const persist = async (nextData) => {
-    setData(nextData);
-    if (firebaseUser) {
-      await setDoc(doc(db, "users", firebaseUser.uid), nextData, { merge: true });
-    }
-  };
 
   const logout = async () => {
     await signOut(auth);
   };
 
-  const addTransaction = (transaction) =>
-    persist({
-      ...data,
-      transactions: [
-        { ...transaction, id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) },
-        ...data.transactions,
-      ],
-    });
+  const addTransaction = (transaction) => addSubcollectionDocument("transactions", transaction);
 
-  const deleteTransaction = (id) =>
-    persist({ ...data, transactions: data.transactions.filter((item) => item.id !== id) });
+  const deleteTransaction = (id) => deleteSubcollectionDocument("transactions", id);
 
   const updateTransaction = (id, updates) =>
-    persist({
-      ...data,
-      transactions: data.transactions.map((item) =>
-        item.id === id ? { ...item, ...updates } : item,
-      ),
-    });
+    updateSubcollectionDocument("transactions", id, updates);
 
-  const saveSplitRatio = (splitRatio) => persist({ ...data, splitRatio });
+  const saveSplitRatio = (splitRatio) =>
+    setSubcollectionDocument("budgets", "income-split", splitRatio);
 
   const updateProfile = (profile) =>
-    persist({ ...data, profile: { ...data.profile, ...profile } });
-
-  const addGoal = (goal) =>
-    persist({
-      ...data,
-      goals: [
-        ...data.goals,
-        { ...goal, id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), createdAt: new Date().toISOString().slice(0, 10) },
-      ],
+    updateUserProfile({
+      monthlyBudget: Number(profile.monthlyBudgetLimit ?? profile.monthlyBudget ?? 0),
     });
 
-  const addGoalDeposit = (id, amount) =>
-    persist({
-      ...data,
-      goals: data.goals.map((goal) =>
-        goal.id === id ? { ...goal, savedAmount: Number(goal.savedAmount) + Number(amount) } : goal,
-      ),
-    });
+  const addGoal = (goal) => addSubcollectionDocument("goals", goal);
 
-  const deleteGoal = (id) =>
-    persist({ ...data, goals: data.goals.filter((goal) => goal.id !== id) });
+  const addGoalDeposit = (id, amount) => {
+    const goal = data.goals.find((item) => item.id === id);
+    if (!goal) return Promise.resolve({ ok: false, error: "Goal not found." });
+    return updateSubcollectionDocument("goals", id, {
+      savedAmount: Number(goal.savedAmount) + Number(amount),
+    });
+  };
+
+  const deleteGoal = (id) => deleteSubcollectionDocument("goals", id);
 
   const updateGoal = (id, updates) =>
-    persist({
-      ...data,
-      goals: data.goals.map((goal) => (goal.id === id ? { ...goal, ...updates } : goal)),
-    });
+    updateSubcollectionDocument("goals", id, updates);
+
+  const addSubscription = (subscription) =>
+    addSubcollectionDocument("subscriptions", subscription);
+
+  const deleteSubscription = (id) =>
+    deleteSubcollectionDocument("subscriptions", id);
+
+  const saveCategoryLimits = (limits) =>
+    setSubcollectionDocument("budgets", "category-limits", { limits });
 
   const value = {
       data,
@@ -127,6 +138,9 @@ export function FinanceProvider({ children }) {
       addGoalDeposit,
       deleteGoal,
       updateGoal,
+      addSubscription,
+      deleteSubscription,
+      saveCategoryLimits,
   };
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;

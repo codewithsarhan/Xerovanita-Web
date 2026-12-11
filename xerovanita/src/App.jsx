@@ -7,7 +7,13 @@ import Goals from "./pages/Goals";
 import Analytics from "./pages/Analytics";
 import Transactions from "./pages/Transactions";
 import Budget from "./pages/Budget";
+import FutureLab from "./pages/FutureLab";
 import { FinanceProvider, useFinance } from "./context/FinanceContext";
+
+function ProtectedRoute({ children }) {
+  const { user } = useFinance();
+  return user ? children : <Navigate to="/login" replace />;
+}
 
 function AppRoutes() {
   const { user, loading } = useFinance();
@@ -15,7 +21,7 @@ function AppRoutes() {
   if (loading) {
     return (
       <main className="grid min-h-[calc(100vh-145px)] place-items-center">
-        <p className="text-sm text-[#64748B]">Loading your workspace…</p>
+        <p className="text-sm text-slate-500">Loading your workspace…</p>
       </main>
     );
   }
@@ -24,11 +30,13 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to={user ? "/dashboard" : "/login"} replace />} />
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Auth />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/goals" element={<Goals />} />
-      <Route path="/analytics" element={<Analytics />} />
-      <Route path="/transactions" element={<Transactions />} />
-      <Route path="/budget" element={<Budget />} />
+      <Route path="/signup" element={user ? <Navigate to="/dashboard" replace /> : <Auth initialMode="signup" />} />
+      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/goals" element={<ProtectedRoute><Goals /></ProtectedRoute>} />
+      <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+      <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
+      <Route path="/budget" element={<ProtectedRoute><Budget /></ProtectedRoute>} />
+      <Route path="/future-lab" element={<ProtectedRoute><FutureLab /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to={user ? "/dashboard" : "/login"} replace />} />
     </Routes>
   );
@@ -38,7 +46,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <FinanceProvider>
-        <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+        <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-700">
           <Navbar />
           <div className="flex-1">
             <AppRoutes />
