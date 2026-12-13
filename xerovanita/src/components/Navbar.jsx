@@ -10,6 +10,7 @@ const links = [
   ["Budgets", "/budget"],
   ["Goals", "/goals"],
   ["Future Lab", "/future-lab"],
+  ["Impulse Shield", "/impulse-shield"],
 ];
 
 export default function Navbar() {

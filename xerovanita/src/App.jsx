@@ -8,6 +8,7 @@ import Analytics from "./pages/Analytics";
 import Transactions from "./pages/Transactions";
 import Budget from "./pages/Budget";
 import FutureLab from "./pages/FutureLab";
+import ImpulseShield from "./pages/ImpulseShield";
 import { FinanceProvider, useFinance } from "./context/FinanceContext";
 
 function ProtectedRoute({ children }) {
@@ -37,6 +38,7 @@ function AppRoutes() {
       <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
       <Route path="/budget" element={<ProtectedRoute><Budget /></ProtectedRoute>} />
       <Route path="/future-lab" element={<ProtectedRoute><FutureLab /></ProtectedRoute>} />
+      <Route path="/impulse-shield" element={<ProtectedRoute><ImpulseShield /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to={user ? "/dashboard" : "/login"} replace />} />
     </Routes>
   );

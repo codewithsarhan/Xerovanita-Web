@@ -13,11 +13,12 @@ import {
 const FinanceContext = createContext(null);
 
 const defaultUserData = () => ({
-  profile: { name: "", email: "", currency: "PKR", monthlyBudgetLimit: 0 },
+  profile: { name: "", email: "", currency: "PKR", monthlyBudgetLimit: 0, impulseMoneySaved: 0 },
   splitRatio: { needs: 50, wants: 30, savings: 20 },
   transactions: [],
   goals: [],
   subscriptions: [],
+  impulseItems: [],
   categoryLimits: {},
 });
 
@@ -44,12 +45,13 @@ export function FinanceProvider({ children }) {
               email: profile?.email || user.email || "",
               currency: profile?.currency || "PKR",
               monthlyBudgetLimit: Number(profile?.monthlyBudget || 0),
+              impulseMoneySaved: Number(profile?.impulseMoneySaved || 0),
             },
           }));
           setLoading(false);
         }));
-        ["transactions", "goals", "budgets", "subscriptions", "reflections"].forEach((name) => {
-          if (["transactions", "goals", "budgets", "subscriptions"].includes(name)) {
+        ["transactions", "goals", "budgets", "subscriptions", "impulse_items", "reflections"].forEach((name) => {
+          if (["transactions", "goals", "budgets", "subscriptions", "impulse_items"].includes(name)) {
             dataUnsubscribers.push(subscribeToSubcollection(name, (items) => {
               if (name === "budgets") {
                 const split = items.find((item) => item.id === "income-split");
@@ -63,6 +65,8 @@ export function FinanceProvider({ children }) {
                   } : current.splitRatio,
                   categoryLimits: categoryLimits?.limits || {},
                 }));
+              } else if (name === "impulse_items") {
+                setData((current) => ({ ...current, impulseItems: items }));
               } else {
                 setData((current) => ({ ...current, [name]: items }));
               }
