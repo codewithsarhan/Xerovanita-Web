@@ -33,3 +33,50 @@ select {
 button {
   cursor: pointer;
 }
+
+/* Keep the interface borders visible with a slightly stronger neutral tone. */
+.border-slate-200,
+.border-slate-300 {
+  border-color: #CBD5E1;
+}
+
+.border-slate-400,
+.hover\:border-slate-400:hover {
+  border-color: #94A3B8;
+}
+
+.hover\:border-slate-300:hover {
+  border-color: #AAB7C9;
+}
+
+.text-slate-500 {
+  color: #475569;
+}
+
+.text-slate-600 {
+  color: #334155;
+}
+
+.placeholder\:text-slate-500::placeholder {
+  color: #64748B;
+}
+
+a,
+button,
+input,
+select {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

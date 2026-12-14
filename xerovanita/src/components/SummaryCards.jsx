@@ -1,15 +1,14 @@
 import { WalletCards, TrendingUp, TrendingDown } from "lucide-react";
 import { formatPKR } from "../utils/formatters";
 
-export default function SummaryCards({ transactions, goals = [] }) {
+export default function SummaryCards({ transactions, savedMoneyBalance = 0 }) {
   const income = transactions.filter((item) => item.type === "income").reduce((sum, item) => sum + Number(item.amount), 0);
   const expenses = transactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + Number(item.amount), 0);
-  const savings = goals.reduce((sum, item) => sum + Number(item.savedAmount || 0), 0);
   const cards = [
     { label: "Net Balance", value: income - expenses, icon: WalletCards, color: "text-[#2563EB]", tint: "bg-[#EFF6FF]" },
     { label: "Total Income", value: income, icon: TrendingUp, color: "text-[#059669]", tint: "bg-[#ECFDF5]" },
     { label: "Total Expenses", value: expenses, icon: TrendingDown, color: "text-[#DC2626]", tint: "bg-[#FEF2F2]" },
-    { label: "Total Savings", value: savings, icon: TrendingUp, color: "text-[#059669]", tint: "bg-[#ECFDF5]" },
+    { label: "Total Savings", value: savedMoneyBalance, icon: TrendingUp, color: "text-[#059669]", tint: "bg-[#ECFDF5]" },
   ];
   return (
     <div className="grid grid-cols-1 gap-5 items-stretch sm:grid-cols-2 lg:grid-cols-4">

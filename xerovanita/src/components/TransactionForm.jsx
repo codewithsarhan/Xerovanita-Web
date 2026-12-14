@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import { todayISO } from "../utils/formatters";
+import { useToast } from "./ToastProvider";
 
 const incomeCategories = ["Salary", "Freelancing", "Business Profit", "Bonus", "Investment Return", "Gift / Allowance", "Other Income"];
 const expenseCategories = ["Food & Dining", "Clothes & Apparel", "Transport & Fuel", "Bills & Utilities", "Education", "Health & Medical", "Shopping", "Subscriptions", "Other Expense"];
@@ -9,6 +10,7 @@ const inputClass = "mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-whi
 
 export default function TransactionForm() {
   const { addTransaction } = useFinance();
+  const { showToast } = useToast();
   const [type, setType] = useState("expense");
   const [form, setForm] = useState({ amount: "", category: expenseCategories[0], place: "", date: todayISO(), time: new Date().toTimeString().slice(0, 5), note: "" });
   const [error, setError] = useState("");
@@ -40,6 +42,10 @@ export default function TransactionForm() {
     });
     if (!saved?.ok) return setError(saved?.error || "Unable to save this entry.");
     setForm({ amount: "", category: type === "income" ? incomeCategories[0] : expenseCategories[0], place: "", date: todayISO(), time: new Date().toTimeString().slice(0, 5), note: "" });
+    showToast(type === "income" ? "Income receipt saved." : "Expense receipt saved.", {
+      actionLabel: "View receipts",
+      actionTo: "/receipts",
+    });
   };
 
   return (

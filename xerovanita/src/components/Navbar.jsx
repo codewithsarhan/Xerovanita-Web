@@ -6,11 +6,11 @@ import SettingsModal from "./SettingsModal";
 
 const links = [
   ["Dashboard", "/dashboard"],
-  ["Transactions", "/transactions"],
+  ["Receipts", "/receipts"],
+  ["Saved Money", "/saved-money"],
   ["Budgets", "/budget"],
   ["Goals", "/goals"],
   ["Future Lab", "/future-lab"],
-  ["Impulse Shield", "/impulse-shield"],
 ];
 
 export default function Navbar() {

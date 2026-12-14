@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 import { ChevronDown, ChevronRight, ShoppingBag, Utensils, Car, ReceiptText, GraduationCap, HeartPulse, Shirt, RefreshCw, Layers3 } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import { formatNumber } from "../utils/formatters";
+import { useToast } from "../components/ToastProvider";
 
 const icons = {
   "Food & Dining": Utensils,
@@ -24,6 +25,7 @@ const localeRs = (value) => `Rs. ${fromCents(value).toLocaleString("en-PK", { ma
 
 export default function Budget() {
   const { data, user, updateProfile, saveCategoryLimits: persistCategoryLimits } = useFinance();
+  const { showToast } = useToast();
   const [limit, setLimit] = useState(data.profile?.monthlyBudgetLimit ?? 0);
   const [categoryLimits, setCategoryLimits] = useState(data.categoryLimits || {});
   const [activeCategory, setActiveCategory] = useState(null);
@@ -80,10 +82,12 @@ export default function Budget() {
     const result = await updateProfile({ monthlyBudgetLimit: Number(limit) });
     if (!result?.ok) {
       setError(result?.error || "Unable to save budget limit.");
+      showToast(result?.error || "Unable to save budget limit.", { type: "error" });
       return;
     }
     setSaved("Limit saved.");
     setTimeout(() => setSaved(""), 2200);
+    showToast("Monthly budget limit saved.");
   };
 
   const updateCategoryLimit = (name, value) => {
@@ -95,10 +99,12 @@ export default function Budget() {
     const result = await persistCategoryLimits(effectiveCategoryLimits);
     if (!result?.ok) {
       setError(result?.error || "Unable to save category limits.");
+      showToast(result?.error || "Unable to save category limits.", { type: "error" });
       return;
     }
     setSaved("Category limits saved.");
     setTimeout(() => setSaved(""), 2200);
+    showToast("Category limits saved.");
   };
 
   return (

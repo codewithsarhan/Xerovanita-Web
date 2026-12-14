@@ -80,7 +80,7 @@ export default function Analytics() {
               <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "#64748B", fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tickFormatter={formatCompactPKR} tick={{ fill: "#64748B", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <Tooltip formatter={(value) => formatPKR(value)} contentStyle={{ border: "1px solid #E2E8F0", borderRadius: 8, color: "#0F172A" }} />
+              <Tooltip formatter={(value) => formatPKR(value)} contentStyle={{ border: "1px solid #CBD5E1", borderRadius: 8, color: "#0F172A" }} />
               <Legend />
               <Area type="monotone" dataKey="income" name="Income" stroke="#059669" strokeWidth={2} fill="url(#income)" />
               <Area type="monotone" dataKey="expense" name="Expenses" stroke="#DC2626" strokeWidth={2} fill="#FEF2F2" fillOpacity={0.7} />

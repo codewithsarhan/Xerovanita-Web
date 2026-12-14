@@ -5,11 +5,12 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Goals from "./pages/Goals";
 import Analytics from "./pages/Analytics";
-import Transactions from "./pages/Transactions";
+import Receipts from "./pages/Receipts";
+import SavedMoney from "./pages/SavedMoney";
 import Budget from "./pages/Budget";
 import FutureLab from "./pages/FutureLab";
-import ImpulseShield from "./pages/ImpulseShield";
 import { FinanceProvider, useFinance } from "./context/FinanceContext";
+import { ToastProvider } from "./components/ToastProvider";
 
 function ProtectedRoute({ children }) {
   const { user } = useFinance();
@@ -35,10 +36,11 @@ function AppRoutes() {
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/goals" element={<ProtectedRoute><Goals /></ProtectedRoute>} />
       <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
-      <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
+      <Route path="/transactions" element={<Navigate to="/receipts" replace />} />
+      <Route path="/receipts" element={<ProtectedRoute><Receipts /></ProtectedRoute>} />
+      <Route path="/saved-money" element={<ProtectedRoute><SavedMoney /></ProtectedRoute>} />
       <Route path="/budget" element={<ProtectedRoute><Budget /></ProtectedRoute>} />
       <Route path="/future-lab" element={<ProtectedRoute><FutureLab /></ProtectedRoute>} />
-      <Route path="/impulse-shield" element={<ProtectedRoute><ImpulseShield /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to={user ? "/dashboard" : "/login"} replace />} />
     </Routes>
   );
@@ -47,15 +49,17 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <FinanceProvider>
-        <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-700">
-          <Navbar />
-          <div className="flex-1">
-            <AppRoutes />
+      <ToastProvider>
+        <FinanceProvider>
+          <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-700">
+            <Navbar />
+            <div className="flex-1">
+              <AppRoutes />
+            </div>
+            <Footer />
           </div>
-          <Footer />
-        </div>
-      </FinanceProvider>
+        </FinanceProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

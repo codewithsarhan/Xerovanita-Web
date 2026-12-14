@@ -3,11 +3,13 @@ import { Navigate } from "react-router-dom";
 import { useFinance } from "../context/FinanceContext";
 import GoalCard from "../components/GoalCard";
 import { formatPKR } from "../utils/formatters";
+import { useToast } from "../components/ToastProvider";
 
 const inputClass = "mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition-all duration-150 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15";
 
 export default function Goals() {
   const { data, user, addGoal } = useFinance();
+  const { showToast } = useToast();
   const [form, setForm] = useState({ title: "", category: "Tech & Study", targetAmount: "", savedAmount: "", monthlyContribution: "", deadline: "" });
   const [error, setError] = useState("");
   const preview = useMemo(() => {
@@ -29,6 +31,7 @@ export default function Goals() {
     const saved = await addGoal({ title: form.title.trim(), category: form.category, targetAmount: Number(form.targetAmount), savedAmount: Number(form.savedAmount) || 0, monthlyContribution: Number(form.monthlyContribution) || 0, deadline: form.deadline });
     if (!saved?.ok) return setError(saved?.error || "Unable to save goal.");
     setForm({ title: "", category: "Tech & Study", targetAmount: "", savedAmount: "", monthlyContribution: "", deadline: "" });
+    showToast("Your goal was saved successfully.");
   };
 
   return (

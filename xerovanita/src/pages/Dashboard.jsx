@@ -1,16 +1,13 @@
 import { useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useFinance } from "../context/FinanceContext";
-import { useImpulseShield } from "../hooks/useImpulseShield";
 import SummaryCards from "../components/SummaryCards";
 import TransactionForm from "../components/TransactionForm";
-import TransactionList from "../components/TransactionList";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCompactPKR, formatPKR } from "../utils/formatters";
 
 export default function Dashboard() {
   const { data, user } = useFinance();
-  const { totalSaved, coolingItems } = useImpulseShield();
   const [month, setMonth] = useState("all");
 
   const filteredTransactions = useMemo(() => month === "all"
@@ -32,6 +29,7 @@ export default function Dashboard() {
       };
     });
   }, [data.transactions]);
+  const savingsBalance = Number(data.profile?.savedMoneyBalance || 0);
   if (!user) return <Navigate to="/login" replace />;
 
   return (
@@ -42,14 +40,7 @@ export default function Dashboard() {
           <select value={month} onChange={(e) => setMonth(e.target.value)} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition-all duration-150 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"><option value="all">All Months</option>{months.map((item) => <option key={item} value={item}>{item}</option>)}</select>
         </div>
       </header>
-      <SummaryCards transactions={filteredTransactions} goals={data.goals} />
-      <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Link to="/impulse-shield" className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Impulse Shield</p>
-          <p className="mt-2 text-xl font-semibold tabular-nums text-slate-900">{formatPKR(totalSaved)} saved</p>
-          <p className="mt-1 text-xs text-slate-500">{coolingItems.length} active cooling {coolingItems.length === 1 ? "item" : "items"}</p>
-        </Link>
-      </section>
+      <SummaryCards transactions={filteredTransactions} goals={data.goals} savedMoneyBalance={savingsBalance} />
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <h2 className="text-lg font-bold text-slate-900">Real-time cash flow</h2>
         <p className="mt-1 text-sm text-slate-500">Income and expenses update instantly from Firestore</p>
@@ -62,16 +53,15 @@ export default function Dashboard() {
               <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "#64748B", fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tickFormatter={formatCompactPKR} tick={{ fill: "#64748B", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <Tooltip formatter={(value) => formatPKR(value)} contentStyle={{ border: "1px solid #E2E8F0", borderRadius: 8 }} />
+              <Tooltip formatter={(value) => formatPKR(value)} contentStyle={{ border: "1px solid #CBD5E1", borderRadius: 8 }} />
               <Area type="monotone" dataKey="income" name="Income" stroke="#059669" strokeWidth={2} fill="url(#incomeLive)" />
               <Area type="monotone" dataKey="expense" name="Expenses" stroke="#DC2626" strokeWidth={2} fill="#FEF2F2" fillOpacity={0.7} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </section>
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5"><TransactionForm /></div>
-        <div className="lg:col-span-7"><TransactionList transactions={filteredTransactions} /></div>
+      <div className="mt-6">
+        <TransactionForm />
       </div>
     </main>
   );

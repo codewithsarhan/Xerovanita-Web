@@ -9,16 +9,22 @@ import {
   updateUserProfile,
   subscribeToSubcollection,
   subscribeToUserProfile,
+  addSavingsEntry,
+  withdrawSavingsEntry,
+  updateSavingsEntry,
+  deleteSavingsEntry,
+  fundGoalFromSavings,
 } from "../services/dbService";
 const FinanceContext = createContext(null);
 
 const defaultUserData = () => ({
-  profile: { name: "", email: "", currency: "PKR", monthlyBudgetLimit: 0, impulseMoneySaved: 0 },
+  profile: { name: "", email: "", currency: "PKR", monthlyBudgetLimit: 0, impulseMoneySaved: 0, savedMoneyBalance: 0, savedMoneyAdded: 0, savedMoneyWithdrawn: 0 },
   splitRatio: { needs: 50, wants: 30, savings: 20 },
   transactions: [],
   goals: [],
   subscriptions: [],
-  impulseItems: [],
+  savings: [],
+  futurePlans: [],
   categoryLimits: {},
 });
 
@@ -46,12 +52,15 @@ export function FinanceProvider({ children }) {
               currency: profile?.currency || "PKR",
               monthlyBudgetLimit: Number(profile?.monthlyBudget || 0),
               impulseMoneySaved: Number(profile?.impulseMoneySaved || 0),
+              savedMoneyBalance: Number(profile?.savedMoneyBalance || 0),
+              savedMoneyAdded: Number(profile?.savedMoneyAdded || 0),
+              savedMoneyWithdrawn: Number(profile?.savedMoneyWithdrawn || 0),
             },
           }));
           setLoading(false);
         }));
-        ["transactions", "goals", "budgets", "subscriptions", "impulse_items", "reflections"].forEach((name) => {
-          if (["transactions", "goals", "budgets", "subscriptions", "impulse_items"].includes(name)) {
+        ["transactions", "goals", "budgets", "subscriptions", "savings", "future_plans", "reflections"].forEach((name) => {
+          if (["transactions", "goals", "budgets", "subscriptions", "savings", "future_plans"].includes(name)) {
             dataUnsubscribers.push(subscribeToSubcollection(name, (items) => {
               if (name === "budgets") {
                 const split = items.find((item) => item.id === "income-split");
@@ -65,8 +74,6 @@ export function FinanceProvider({ children }) {
                   } : current.splitRatio,
                   categoryLimits: categoryLimits?.limits || {},
                 }));
-              } else if (name === "impulse_items") {
-                setData((current) => ({ ...current, impulseItems: items }));
               } else {
                 setData((current) => ({ ...current, [name]: items }));
               }
@@ -107,11 +114,7 @@ export function FinanceProvider({ children }) {
   const addGoal = (goal) => addSubcollectionDocument("goals", goal);
 
   const addGoalDeposit = (id, amount) => {
-    const goal = data.goals.find((item) => item.id === id);
-    if (!goal) return Promise.resolve({ ok: false, error: "Goal not found." });
-    return updateSubcollectionDocument("goals", id, {
-      savedAmount: Number(goal.savedAmount) + Number(amount),
-    });
+    return fundGoalFromSavings(id, amount);
   };
 
   const deleteGoal = (id) => deleteSubcollectionDocument("goals", id);
@@ -127,6 +130,12 @@ export function FinanceProvider({ children }) {
 
   const saveCategoryLimits = (limits) =>
     setSubcollectionDocument("budgets", "category-limits", { limits });
+
+  const addFuturePlan = (plan) =>
+    addSubcollectionDocument("future_plans", plan);
+
+  const deleteFuturePlan = (id) =>
+    deleteSubcollectionDocument("future_plans", id);
 
   const value = {
       data,
@@ -145,6 +154,12 @@ export function FinanceProvider({ children }) {
       addSubscription,
       deleteSubscription,
       saveCategoryLimits,
+      addSavingsEntry,
+      withdrawSavingsEntry,
+      updateSavingsEntry,
+      deleteSavingsEntry,
+      addFuturePlan,
+      deleteFuturePlan,
   };
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;

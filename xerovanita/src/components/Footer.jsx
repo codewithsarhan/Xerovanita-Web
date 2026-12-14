@@ -11,7 +11,8 @@ export default function Footer() {
           </div>
           <nav className="flex flex-wrap gap-x-5 gap-y-2">
             <Link to="/dashboard" className="hover:text-slate-900">Dashboard</Link>
-            <Link to="/transactions" className="hover:text-slate-900">Transactions</Link>
+            <Link to="/receipts" className="hover:text-slate-900">Receipts</Link>
+            <Link to="/saved-money" className="hover:text-slate-900">Saved Money</Link>
             <Link to="/budget" className="hover:text-slate-900">Budgets</Link>
             <Link to="/goals" className="hover:text-slate-900">Goals</Link>
             <span>© {new Date().getFullYear()} Xerovanita</span>
