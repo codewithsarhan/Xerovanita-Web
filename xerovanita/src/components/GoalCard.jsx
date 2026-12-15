@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import { formatPKR } from "../utils/formatters";
@@ -9,6 +9,8 @@ export default function GoalCard({ goal }) {
   const { showToast } = useToast();
   const [deposit, setDeposit] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const target = Number(goal.targetAmount);
   const saved = Number(goal.savedAmount);
   const remaining = Math.max(target - saved, 0);
@@ -26,12 +28,20 @@ export default function GoalCard({ goal }) {
 
   const fund = async (event) => {
     event.preventDefault();
+    if (busyRef.current) return;
     if (Number(deposit) <= 0) { setError("Enter a valid deposit."); return; }
-    const result = await addGoalDeposit(goal.id, Number(deposit));
-    if (!result?.ok) { setError(result?.error || "Unable to add deposit."); return; }
-    setDeposit("");
-    setError("");
-    showToast("Deposit added to your goal.");
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const result = await addGoalDeposit(goal.id, Number(deposit));
+      if (!result?.ok) { setError(result?.error || "Unable to add deposit."); return; }
+      setDeposit("");
+      setError("");
+      showToast("Deposit added to your goal.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   return (
@@ -50,7 +60,7 @@ export default function GoalCard({ goal }) {
           <p className="mb-2 text-xs text-slate-500">Available from saved money: <span className="font-semibold tabular-nums text-slate-700">{formatPKR(Number(data.profile?.savedMoneyBalance || 0))}</span></p>
           <form onSubmit={fund} className="flex gap-2">
             <input type="number" min="0.01" step="0.01" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="Deposit from savings" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15" />
-            <button type="submit" className="h-10 rounded-lg bg-[#2563EB] px-3 text-sm font-medium text-white hover:bg-[#1D4ED8]">Add</button>
+            <button type="submit" disabled={busy} className="h-10 rounded-lg bg-[#2563EB] px-3 text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Adding..." : "Add"}</button>
           </form>
         </div>
       )}

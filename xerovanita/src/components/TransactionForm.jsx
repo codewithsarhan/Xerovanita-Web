@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import { todayISO } from "../utils/formatters";
@@ -14,6 +14,8 @@ export default function TransactionForm() {
   const [type, setType] = useState("expense");
   const [form, setForm] = useState({ amount: "", category: expenseCategories[0], place: "", date: todayISO(), time: new Date().toTimeString().slice(0, 5), note: "" });
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const switchType = (nextType) => {
     setType(nextType);
@@ -27,25 +29,36 @@ export default function TransactionForm() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (busyRef.current) return;
     setError("");
     if (!form.amount || Number(form.amount) <= 0) return setError("Enter a valid amount.");
     if (type === "expense" && !form.place.trim()) return setError("Enter where the money was spent.");
-    const saved = await addTransaction({
-      type,
-      amount: Number(form.amount),
-      title: type === "income" ? form.category : form.place.trim(),
-      category: form.category,
-      place: type === "expense" ? form.place.trim() : "",
-      date: form.date,
-      time: form.time,
-      note: form.note.trim(),
-    });
-    if (!saved?.ok) return setError(saved?.error || "Unable to save this entry.");
-    setForm({ amount: "", category: type === "income" ? incomeCategories[0] : expenseCategories[0], place: "", date: todayISO(), time: new Date().toTimeString().slice(0, 5), note: "" });
-    showToast(type === "income" ? "Income receipt saved." : "Expense receipt saved.", {
-      actionLabel: "View receipts",
-      actionTo: "/receipts",
-    });
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const saved = await addTransaction({
+        type,
+        amount: Number(form.amount),
+        title: type === "income" ? form.category : form.place.trim(),
+        category: form.category,
+        place: type === "expense" ? form.place.trim() : "",
+        date: form.date,
+        time: form.time,
+        note: form.note.trim(),
+      });
+      if (!saved?.ok) {
+        setError(saved?.error || "Unable to save this entry.");
+        return;
+      }
+      setForm({ amount: "", category: type === "income" ? incomeCategories[0] : expenseCategories[0], place: "", date: todayISO(), time: new Date().toTimeString().slice(0, 5), note: "" });
+      showToast(type === "income" ? "Income receipt saved." : "Expense receipt saved.", {
+        actionLabel: "View receipts",
+        actionTo: "/receipts",
+      });
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   return (
@@ -72,7 +85,7 @@ export default function TransactionForm() {
           <label className="block text-sm font-medium text-slate-700">Time<input required type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={inputClass} /></label>
         </div>
         <label className="block text-sm font-medium text-slate-700">Optional note<input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={inputClass} /></label>
-        <button type="submit" className={`h-10 rounded-lg px-4 text-sm font-medium text-white transition-all duration-200 ${type === "income" ? "bg-[#059669] hover:bg-emerald-700" : "bg-[#DC2626] hover:bg-red-700"}`}><span className="flex items-center gap-2"><Plus className="h-4 w-4" />{type === "income" ? "Add income" : "Add expense"}</span></button>
+        <button type="submit" disabled={busy} className={`h-10 rounded-lg px-4 text-sm font-medium text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${type === "income" ? "bg-[#059669] hover:bg-emerald-700" : "bg-[#DC2626] hover:bg-red-700"}`}><span className="flex items-center gap-2"><Plus className="h-4 w-4" />{busy ? "Saving..." : type === "income" ? "Add income" : "Add expense"}</span></button>
       </form>
     </section>
   );

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2, Wallet } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
@@ -21,6 +21,7 @@ export default function SavedMoney() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const balance = Number(data.profile?.savedMoneyBalance || 0);
   const entries = useMemo(
@@ -36,60 +37,75 @@ export default function SavedMoney() {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (busy) return;
+    if (busyRef.current) return;
     setError("");
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) {
       setError("Enter a valid amount.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
-    const result = mode === "add"
-      ? await addSavingsEntry(value, note)
-      : await withdrawSavingsEntry(value, note);
-    setBusy(false);
-    if (!result?.ok) {
-      setError(result?.error || "Unable to update saved money.");
-      showToast(result?.error || "Unable to update saved money.", { type: "error" });
-      return;
+    try {
+      const result = mode === "add"
+        ? await addSavingsEntry(value, note)
+        : await withdrawSavingsEntry(value, note);
+      if (!result?.ok) {
+        setError(result?.error || "Unable to update saved money.");
+        showToast(result?.error || "Unable to update saved money.", { type: "error" });
+        return;
+      }
+      setAmount("");
+      setNote("");
+      showToast(mode === "add" ? "Saved money added." : "Saved money withdrawn.", {
+        actionLabel: "View saved money",
+        actionTo: "/saved-money",
+      });
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setAmount("");
-    setNote("");
-    showToast(mode === "add" ? "Saved money added." : "Saved money withdrawn.", {
-      actionLabel: "View saved money",
-      actionTo: "/saved-money",
-    });
   };
 
   const saveEdit = async (event) => {
     event.preventDefault();
-    if (!editing || busy) return;
+    if (!editing || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
-    const result = await updateSavingsEntry(editing.id, {
-      amount: Number(editing.amount),
-      note: editing.note,
-      date: editing.date,
-    });
-    setBusy(false);
-    if (!result?.ok) {
-      setError(result?.error || "Unable to edit savings receipt.");
-      showToast(result?.error || "Unable to edit savings receipt.", { type: "error" });
-      return;
+    try {
+      const result = await updateSavingsEntry(editing.id, {
+        amount: Number(editing.amount),
+        note: editing.note,
+        date: editing.date,
+      });
+      if (!result?.ok) {
+        setError(result?.error || "Unable to edit savings receipt.");
+        showToast(result?.error || "Unable to edit savings receipt.", { type: "error" });
+        return;
+      }
+      setEditing(null);
+      showToast("Savings receipt updated.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setEditing(null);
-    showToast("Savings receipt updated.");
   };
 
   const removeEntry = async (entry) => {
-    if (busy || !window.confirm("Delete this savings receipt?")) return;
+    if (busyRef.current || !window.confirm("Delete this savings receipt?")) return;
+    busyRef.current = true;
     setBusy(true);
-    const result = await deleteSavingsEntry(entry.id);
-    setBusy(false);
-    if (result?.ok) {
-      showToast("Savings receipt deleted.");
-    } else {
-      setError(result?.error || "Unable to delete savings receipt.");
-      showToast(result?.error || "Unable to delete savings receipt.", { type: "error" });
+    try {
+      const result = await deleteSavingsEntry(entry.id);
+      if (result?.ok) {
+        showToast("Savings receipt deleted.");
+      } else {
+        setError(result?.error || "Unable to delete savings receipt.");
+        showToast(result?.error || "Unable to delete savings receipt.", { type: "error" });
+      }
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   };
 

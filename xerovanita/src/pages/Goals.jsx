@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useFinance } from "../context/FinanceContext";
 import GoalCard from "../components/GoalCard";
@@ -12,6 +12,8 @@ export default function Goals() {
   const { showToast } = useToast();
   const [form, setForm] = useState({ title: "", category: "Tech & Study", targetAmount: "", savedAmount: "", monthlyContribution: "", deadline: "" });
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const preview = useMemo(() => {
     const target = Number(form.targetAmount) || 0;
     const saved = Number(form.savedAmount) || 0;
@@ -25,13 +27,24 @@ export default function Goals() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (busyRef.current) return;
     setError("");
     if (!form.title.trim() || Number(form.targetAmount) <= 0) return setError("Add a title and target amount.");
     if (Number(form.savedAmount) < 0 || Number(form.monthlyContribution) < 0) return setError("Amounts cannot be negative.");
-    const saved = await addGoal({ title: form.title.trim(), category: form.category, targetAmount: Number(form.targetAmount), savedAmount: Number(form.savedAmount) || 0, monthlyContribution: Number(form.monthlyContribution) || 0, deadline: form.deadline });
-    if (!saved?.ok) return setError(saved?.error || "Unable to save goal.");
-    setForm({ title: "", category: "Tech & Study", targetAmount: "", savedAmount: "", monthlyContribution: "", deadline: "" });
-    showToast("Your goal was saved successfully.");
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const saved = await addGoal({ title: form.title.trim(), category: form.category, targetAmount: Number(form.targetAmount), savedAmount: Number(form.savedAmount) || 0, monthlyContribution: Number(form.monthlyContribution) || 0, deadline: form.deadline });
+      if (!saved?.ok) {
+        setError(saved?.error || "Unable to save goal.");
+        return;
+      }
+      setForm({ title: "", category: "Tech & Study", targetAmount: "", savedAmount: "", monthlyContribution: "", deadline: "" });
+      showToast("Your goal was saved successfully.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   return (
@@ -47,7 +60,7 @@ export default function Goals() {
             <label className="block text-sm font-medium text-slate-700">Deadline<input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className={inputClass} /></label>
             {[["targetAmount", "Target amount (PKR)"], ["savedAmount", "Already saved (PKR)"], ["monthlyContribution", "Monthly contribution (PKR)"]].map(([key, label]) => <label key={key} className="block text-sm font-medium text-slate-700">{label}<input type="number" min="0" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={inputClass} /></label>)}
           </div>
-          <button type="submit" className="mt-4 h-10 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-all duration-150 hover:bg-[#1D4ED8]">Create goal</button>
+          <button type="submit" disabled={busy} className="mt-4 h-10 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-all duration-150 hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Saving..." : "Create goal"}</button>
         </form>
         <aside className="rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] p-5 lg:col-span-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#7C3AED]">Live timeline</p>
